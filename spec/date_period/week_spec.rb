@@ -103,4 +103,37 @@ describe DatePeriod::Week do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "2026-01-15".to_date }
+    let(:period) { described_class.new(seed_day) }
+    let(:next_period) { described_class.new(seed_day, year: 2026, week: 4) }
+    let(:prev_period) { described_class.new(seed_day, year: 2026, week: 2) }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(period.date_period).to eq("2026-01-15".to_date .. "2026-01-21".to_date)
+      expect(period.next).to eq next_period
+      expect(period.prev).to eq prev_period
+      expect(period + 1).to eq next_period
+      expect(period + 1.week).to eq next_period
+      expect(period - 1).to eq prev_period
+      expect(period - 1.week).to eq prev_period
+      expect((prev_period..next_period).to_a).to eq [prev_period, period, next_period]
+
+      expect(period).to include "2026-01-21".to_date
+      expect(period).not_to include "2026-01-14".to_date
+      expect(described_class.including("2026-01-14", seed_day: seed_day)).to eq prev_period
+      expect(described_class.including("2026-01-21", seed_day: seed_day)).to eq period
+      expect(described_class.including("2026-01-22", seed_day: seed_day)).to eq next_period
+
+      standard = described_class.new(year: 2026, week: 3)
+      expect(period).not_to eq standard
+      expect(period).not_to eql standard
+      expect(period.inspect).to eq "Jan 15, 2026..Jan 21, 2026"
+
+      loaded = described_class.load(described_class.dump(next_period))
+      expect(loaded).to eq next_period
+      expect(loaded.seed_day).to eq seed_day
+    end
+  end
+
 end

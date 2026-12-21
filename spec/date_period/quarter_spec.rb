@@ -108,4 +108,38 @@ describe DatePeriod::Quarter do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "2026-01-15".to_date }
+    let(:q1) { described_class.new(seed_day) }
+    let(:q2) { described_class.new(seed_day, year: 2026, quarter: 2) }
+    let(:q4_prev) { described_class.new(seed_day, year: 2025, quarter: 4) }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(q1.date_period).to eq("2026-01-15".to_date .. "2026-04-14".to_date)
+      expect(q2.date_period).to eq("2026-04-15".to_date .. "2026-07-14".to_date)
+      expect(q4_prev.date_period).to eq("2025-10-15".to_date .. "2026-01-14".to_date)
+
+      expect(q1.next).to eq q2
+      expect(q1.prev).to eq q4_prev
+      expect(q1 + 1).to eq q2
+      expect(q1 + 3.months).to eq q2
+      expect(q1 - 1).to eq q4_prev
+      expect(q1 - 3.months).to eq q4_prev
+      expect((q4_prev..q2).to_a).to eq [q4_prev, q1, q2]
+
+      expect(described_class.including("2026-01-14", seed_day: seed_day)).to eq q4_prev
+      expect(described_class.including("2026-04-14", seed_day: seed_day)).to eq q1
+      expect(described_class.including("2026-04-15", seed_day: seed_day)).to eq q2
+
+      standard = described_class.new(year: 2026, quarter: 1)
+      expect(q1).not_to eq standard
+      expect(q1).not_to eql standard
+      expect(q1.inspect).to eq "Jan 15, 2026..Apr 14, 2026"
+
+      loaded = described_class.load(described_class.dump(q2))
+      expect(loaded).to eq q2
+      expect(loaded.seed_day).to eq seed_day
+    end
+  end
+
 end

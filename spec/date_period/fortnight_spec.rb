@@ -107,4 +107,25 @@ describe DatePeriod::Fortnight do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "2026-01-08".to_date }
+    let(:period) { described_class.new(seed_day) }
+    let(:next_period) { described_class.new(seed_day, year: 2026, fortnight: 2) }
+    let(:prev_period) { period.prev }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(period.date_period).to eq("2026-01-08".to_date .. "2026-01-21".to_date)
+      expect(next_period.date_period).to eq("2026-01-22".to_date .. "2026-02-04".to_date)
+      expect(period.next).to eq next_period
+      expect(period + 1).to eq next_period
+      expect(period - 1).to eq prev_period
+      expect(described_class.including("2026-01-22", seed_day: seed_day)).to eq next_period
+      expect(period.inspect).to eq "Jan 8, 2026..Jan 21, 2026"
+
+      loaded = described_class.load(described_class.dump(next_period))
+      expect(loaded).to eq next_period
+      expect(loaded.seed_day).to eq seed_day
+    end
+  end
+
 end

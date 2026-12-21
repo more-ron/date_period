@@ -6,50 +6,59 @@ class DatePeriod::Year
   include Comparable
 
   class << self
-    def including(datish)
+    def including(datish, seed_day: nil)
       date = datish.to_date
-      new year: date.year
+      candidate = new(seed_day, year: date.year)
+      candidate = candidate.prev while date < candidate.first_day
+      candidate = candidate.next while date > candidate.last_day
+      candidate
     end
 
-    def current
-      including Date.current
+    def current(seed_day: nil)
+      including Date.current, seed_day: seed_day
     end
 
     def load(serialized_year)
       data = JSON.load serialized_year
-      new year: data["year"]
+      new data["seed_day"], year: data["year"]
     end
 
     def dump(period)
-      JSON.dump("year" => period.year)
+      data = { "year" => period.year }
+      data["seed_day"] = period.seed_day.iso8601 unless period.send(:standard_seed?)
+      JSON.dump(data)
     end
   end
 
-  attr_reader :year
+  attr_reader :year, :seed_day
 
-  def initialize(year: Date.current.year)
-    @year = year
+  def initialize(seed_day = nil, year: nil)
+    seed = seed_day.present? ? seed_day.to_date : nil
+    @year = year || seed&.year || Date.current.year
+    @seed_day = seed || Date.new(@year, 1, 1)
   end
 
   def succ
-    self.class.new year: year + 1
+    self.class.new custom_seed_day, year: year + 1
   end
   alias :next :succ
 
   def prev
-    self.class.new year: year - 1
+    self.class.new custom_seed_day, year: year - 1
   end
 
   def <=>(other)
-    year <=> other.year
+    return nil unless other.is_a?(self.class)
+
+    [first_day, last_day] <=> [other.first_day, other.last_day]
   end
 
   def +(duration)
-    self.class.including(first_day + Duration(duration))
+    shift_by(duration, 1)
   end
 
   def -(duration)
-    self.class.including(first_day - Duration(duration))
+    shift_by(duration, -1)
   end
 
   def to_date
@@ -57,15 +66,15 @@ class DatePeriod::Year
   end
 
   def eql?(other)
-    other.instance_of?(self.class) && hash == other.hash
+    other.instance_of?(self.class) && first_day == other.first_day && last_day == other.last_day
   end
 
   def first_day
-    Date.new(year, 1, 1)
+    @first_day ||= @seed_day + periods_since_seed.years
   end
 
   def last_day
-    Date.new(year, 12, 31)
+    @last_day ||= (@seed_day + (periods_since_seed + 1).years) - 1.day
   end
 
   def date_period
@@ -89,14 +98,45 @@ class DatePeriod::Year
   end
 
   def inspect
-    year.to_s
+    if standard_seed?
+      year.to_s
+    else
+      "#{first_day.strftime('%b %-d, %Y')}..#{last_day.strftime('%b %-d, %Y')}"
+    end
   end
 
   def hash
-    @hash ||= [self.class, year].hash
+    @hash ||= [self.class, first_day, last_day].hash
   end
 
   private
+
+  def standard_seed?
+    seed_day.month == 1 && seed_day.day == 1
+  end
+
+  def custom_seed_day
+    standard_seed? ? nil : seed_day
+  end
+
+  def periods_since_seed
+    @periods_since_seed ||= year - seed_day.year
+  end
+
+  def shift_by(duration, sign)
+    if duration.is_a?(ActiveSupport::Duration)
+      if duration.parts.keys == [:years]
+        return self.class.new custom_seed_day, year: year + (sign * duration.parts[:years].to_i)
+      end
+      shifted_date = sign.positive? ? first_day + duration : first_day - duration
+      self.class.including(shifted_date, seed_day: custom_seed_day)
+    elsif duration.is_a?(Integer)
+      self.class.new custom_seed_day, year: year + (sign * duration)
+    else
+      shifted_date = sign.positive? ? first_day + Duration(duration) : first_day - Duration(duration)
+      self.class.including(shifted_date, seed_day: custom_seed_day)
+    end
+  end
 
   def Duration(duration)
     duration.kind_of?(ActiveSupport::Duration) ? duration : duration.years

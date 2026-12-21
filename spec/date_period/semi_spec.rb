@@ -104,4 +104,38 @@ describe DatePeriod::Semi do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "2026-03-15".to_date }
+    let(:s1) { described_class.new(seed_day) }
+    let(:s2) { described_class.new(seed_day, year: 2026, semi: 2) }
+    let(:s2_prev) { described_class.new(seed_day, year: 2025, semi: 2) }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(s1.date_period).to eq("2026-03-15".to_date .. "2026-09-14".to_date)
+      expect(s2.date_period).to eq("2026-09-15".to_date .. "2027-03-14".to_date)
+      expect(s2_prev.date_period).to eq("2025-09-15".to_date .. "2026-03-14".to_date)
+
+      expect(s1.next).to eq s2
+      expect(s1.prev).to eq s2_prev
+      expect(s1 + 1).to eq s2
+      expect(s1 + 6.months).to eq s2
+      expect(s1 - 1).to eq s2_prev
+      expect(s1 - 6.months).to eq s2_prev
+      expect((s2_prev..s2).to_a).to eq [s2_prev, s1, s2]
+
+      expect(described_class.including("2026-03-14", seed_day: seed_day)).to eq s2_prev
+      expect(described_class.including("2026-09-14", seed_day: seed_day)).to eq s1
+      expect(described_class.including("2026-09-15", seed_day: seed_day)).to eq s2
+
+      standard = described_class.new(year: 2026, semi: 1)
+      expect(s1).not_to eq standard
+      expect(s1).not_to eql standard
+      expect(s1.inspect).to eq "Mar 15, 2026..Sep 14, 2026"
+
+      loaded = described_class.load(described_class.dump(s2))
+      expect(loaded).to eq s2
+      expect(loaded.seed_day).to eq seed_day
+    end
+  end
+
 end

@@ -101,4 +101,48 @@ describe DatePeriod::Year do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "2026-04-01".to_date }
+    let(:fy2026) { described_class.new(seed_day) }
+    let(:fy2027) { described_class.new(seed_day, year: 2027) }
+    let(:fy2025) { described_class.new(seed_day, year: 2025) }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(fy2026.date_period).to eq("2026-04-01".to_date .. "2027-03-31".to_date)
+      expect(fy2027.date_period).to eq("2027-04-01".to_date .. "2028-03-31".to_date)
+      expect(fy2025.date_period).to eq("2025-04-01".to_date .. "2026-03-31".to_date)
+
+      expect(fy2026.next).to eq fy2027
+      expect(fy2026.prev).to eq fy2025
+      expect(fy2026 + 1).to eq fy2027
+      expect(fy2026 + 1.year).to eq fy2027
+      expect(fy2026 - 1).to eq fy2025
+      expect(fy2026 - 1.year).to eq fy2025
+      expect((fy2025..fy2027).to_a).to eq [fy2025, fy2026, fy2027]
+
+      expect(described_class.including("2026-03-31", seed_day: seed_day)).to eq fy2025
+      expect(described_class.including("2026-04-01", seed_day: seed_day)).to eq fy2026
+      expect(described_class.including("2027-03-31", seed_day: seed_day)).to eq fy2026
+      expect(described_class.including("2027-04-01", seed_day: seed_day)).to eq fy2027
+
+      standard = described_class.new(year: 2026)
+      expect(fy2026).not_to eq standard
+      expect(fy2026).not_to eql standard
+      expect(fy2026.inspect).to eq "Apr 1, 2026..Mar 31, 2027"
+
+      loaded = described_class.load(described_class.dump(fy2027))
+      expect(loaded).to eq fy2027
+      expect(loaded.seed_day).to eq seed_day
+    end
+
+    it 'stays contiguous across leap day seed_day (Feb 29)' do
+      y2024 = described_class.new("2024-02-29")
+      y2025 = y2024.next
+      y2028 = y2024 + 4.years
+      expect(y2024.date_period).to eq("2024-02-29".to_date .. "2025-02-27".to_date)
+      expect(y2025.date_period).to eq("2025-02-28".to_date .. "2026-02-27".to_date)
+      expect(y2028.first_day).to eq "2028-02-29".to_date
+    end
+  end
+
 end

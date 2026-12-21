@@ -102,4 +102,38 @@ describe DatePeriod::Century do
     end
   end
 
+  context 'with a custom seed_day' do
+    let(:seed_day) { "1950-06-15".to_date }
+    let(:period) { described_class.new(seed_day) }
+    let(:next_period) { described_class.new(seed_day, century: 21) }
+    let(:prev_period) { described_class.new(seed_day, century: 19) }
+
+    it 'computes boundaries, navigation, inclusion, equality, and serialization' do
+      expect(period.date_period).to eq("1950-06-15".to_date .. "2050-06-14".to_date)
+      expect(next_period.date_period).to eq("2050-06-15".to_date .. "2150-06-14".to_date)
+      expect(prev_period.date_period).to eq("1850-06-15".to_date .. "1950-06-14".to_date)
+
+      expect(period.next).to eq next_period
+      expect(period.prev).to eq prev_period
+      expect(period + 1).to eq next_period
+      expect(period + 100.years).to eq next_period
+      expect(period - 1).to eq prev_period
+      expect(period - 100.years).to eq prev_period
+      expect((prev_period..next_period).to_a).to eq [prev_period, period, next_period]
+
+      expect(described_class.including("1950-06-14", seed_day: seed_day)).to eq prev_period
+      expect(described_class.including("2050-06-14", seed_day: seed_day)).to eq period
+      expect(described_class.including("2050-06-15", seed_day: seed_day)).to eq next_period
+
+      standard = described_class.new(century: 20)
+      expect(period).not_to eq standard
+      expect(period).not_to eql standard
+      expect(period.inspect).to eq "Jun 15, 1950..Jun 14, 2050"
+
+      loaded = described_class.load(described_class.dump(next_period))
+      expect(loaded).to eq next_period
+      expect(loaded.seed_day).to eq seed_day
+    end
+  end
+
 end
