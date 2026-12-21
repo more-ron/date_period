@@ -29,6 +29,8 @@ Future implementation plans:
 * `DatePeriod::Year`
 * `DatePeriod::Quarter`
 * `DatePeriod::Semi`
+* `DatePeriod::BiWeek`
+* `DatePeriod::Fortnight`
 * `DatePeriod::Week`
 * `DatePeriod::Decade`
 * `DatePeriod::Century`
