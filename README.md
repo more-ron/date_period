@@ -15,9 +15,9 @@ mar = feb_1982 + 1.month #=> Mar 1982
 (jan + 2.months) == mar #=> true
 
 # rangeability
-year_1982 = DatePeriod::Month.new(year: 1982, month: 1) .. DatePeriod::Month.new(year: 1982, month: 12) #=> Jan 1982..Dec 1982
+year_1982 = DatePeriod::Month.new(year: 1982, month: 1)..DatePeriod::Month.new(year: 1982, month: 12) #=> Jan 1982..Dec 1982
 year_1982.include? feb_1982 #=> true
-year_1982.include? Date.new(1982,2,19) #=> true
+year_1982.include? Date.new(1982, 2, 19) #=> true
 ```
 
 Implemented:
@@ -91,7 +91,6 @@ DatePeriod::Week.new("2026-01-15")    #=> Jan 15, 2026..Jan 21, 2026
 ```
 
 Custom periods preserve `seed_day` across `.next`, `.prev`, `#+`, `#-`, `Range` iteration, and `.dump`/`.load` JSON serialization.
-
 
 ## Contributing
 

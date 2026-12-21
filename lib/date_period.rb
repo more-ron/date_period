@@ -1,9 +1,7 @@
+# frozen_string_literal: true
+
 require "date_period/version"
-
-module DatePeriod
-  # Your code goes here...
-end
-
+require "date_period/period"
 require "date_period/month"
 require "date_period/year"
 require "date_period/quarter"

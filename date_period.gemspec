@@ -1,7 +1,6 @@
-# coding: utf-8
-lib = File.expand_path('../lib', __FILE__)
-$LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
-require 'date_period/version'
+# frozen_string_literal: true
+
+require_relative "lib/date_period/version"
 
 Gem::Specification.new do |spec|
   spec.name          = "date_period"
@@ -13,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://github.com/more-ron/date_period"
   spec.license       = "MIT"
 
-  spec.files         = `git ls-files`.split($/)
+  spec.files         = `git ls-files`.split("\n")
   spec.executables   = spec.files.grep(%r{^bin/}) { |f| File.basename(f) }
   spec.test_files    = spec.files.grep(%r{^(test|spec|features)/})
   spec.require_paths = ["lib"]
